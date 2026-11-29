@@ -139,6 +139,7 @@ func (r AttributeTypeProperties) buildChain(id uint) (chain []uint) {
 
 	res := r.ID[id]
 	if res != nil {
+		emitT("%T.buildChain[id:%d] +", r, id)
 		chain = append(chain, id)
 		if sup, found := r.SUPT[id]; found {
 			chain = append(chain, r.buildChain(sup)...)
@@ -150,6 +151,7 @@ func (r AttributeTypeProperties) buildChain(id uint) (chain []uint) {
 		// there is no chain, so we'll zero
 		// out the return value.
 		chain = []uint{}
+		emitT("%T.buildChain[id:%d] end", r, id)
 	}
 
 	return
@@ -189,6 +191,7 @@ func (r AttributeTypeProperties) EffectiveSyntax(id []byte) (
 		efs = r.schema.ls.ID[syn]
 		funk = r.schema.ls.FUNC[syn]
 	}
+	emitT("%T.EffectiveSyntax[id:%s] -> %q", r, id, efs)
 
 	return
 }
@@ -227,6 +230,7 @@ func (r AttributeTypeProperties) EffectiveEquality(id []byte) (
 		emr = r.schema.mr.ID[eql]
 		funk = r.schema.mr.EQFUNC[eql]
 	}
+	emitT("%T.EffectiveEquality[id:%s] -> %q", r, id, emr)
 
 	return
 }
@@ -265,6 +269,7 @@ func (r AttributeTypeProperties) EffectiveSubstring(id []byte) (
 		smr = r.schema.mr.ID[sst]
 		funk = r.schema.mr.SSFUNC[sst]
 	}
+	emitT("%T.EffectiveSubstring[id:%s] -> %q", r, id, smr)
 
 	return
 }
@@ -303,6 +308,7 @@ func (r AttributeTypeProperties) EffectiveOrdering(id []byte) (
 		omr = r.schema.mr.ID[ord]
 		funk = r.schema.mr.ORFUNC[ord]
 	}
+	emitT("%T.EffectiveOrdering[id:%s] -> %q", r, id, omr)
 
 	return
 }
@@ -346,6 +352,7 @@ func (r AttributeTypeProperties) EffectiveUsage(id []byte) (
 		// must be something *other than* userApplications
 		usage = usages[number]
 	}
+	emitT("%T.EffectiveUsage[id:%s] -> %q", r, id, usage)
 
 	return
 }
@@ -384,6 +391,8 @@ func (r AttributeTypeProperties) EffectiveFlags(id []byte) (
 		nousermod = flagval&flagNoUserMod != 0
 		obsolete = flagval&flagObsolete != 0
 	}
+	emitT("%T.EffectiveFlags[id:%s] -> sv:%t,cl:%t,nm:%t,ob:%t",
+		r, id, singlevalue, collective, nousermod, obsolete)
 
 	return
 }
@@ -463,6 +472,7 @@ func (r *AttributeTypeProperties) commit(def attributeTypeDefinition, checkOnly 
 	r.ORD = append(r.ORD, def.n)
 
 	r.makeString(def.n)
+	emitT("%T.commit[id:%s]", *r, def.noid)
 
 	r.schema.mu.commit(def.deferEffective(r))
 
@@ -597,6 +607,7 @@ func (r *AttributeTypeProperties) unregister(id []byte) (err error) {
 	for i := 0; i < len(r.ORD); i++ {
 		r.IDX[r.ORD[i]] = i
 	}
+	emitT("%T.unregister[id:%s]", r, noid)
 
 	return
 }
@@ -720,6 +731,8 @@ func (r *AttributeTypeProperties) marshal(in []byte, checkOnly bool) (err error)
 			seen[token] = struct{}{}
 		}
 	}
+	emitErr(err)
+	emitT("%T.marshal[id:%s] ok:%t", r, noid, err == nil)
 
 	return
 }
@@ -776,6 +789,8 @@ func (r *AttributeTypeProperties) check(
 	if def.syntax == nil && def.super == nil {
 		err = errATBadForm(def.noid)
 	}
+	emitErr(err)
+	emitT("%T.check[id:%s] ok:%t", *r, def.noid, err == nil)
 
 	return
 }
@@ -970,6 +985,8 @@ func (r AttributeTypeProperties) Resolve(term []byte) (noid, princ []byte, descr
 			princ, _ = r.PRINC[n]
 			descrs, _ = r.DESCR[n]
 		}
+		emitT("%T.Resolve[id:%s] noid:%q, princ:%q, descrs:%s, ok:%t",
+			r, term, noid, princ, descrs, found)
 	}
 
 	return
