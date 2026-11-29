@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
+	//"time"
 )
 
 var exampleSchema *SubschemaSubentry
@@ -14,7 +15,10 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 
+	//start := time.Now()
 	code := m.Run()
+	//dur := time.Since(start)
+	//fmt.Printf("Duration: %dms", dur.Milliseconds())
 	os.Exit(code)
 }
 
