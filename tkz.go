@@ -418,3 +418,14 @@ func isAttributeDescriptor(val []byte) bool {
 	}
 	return true
 }
+
+var headerTokens []string = []string{
+	"ldapSyntaxes", "ldapSyntax", // 0, 1
+	"matchingRules", "matchingRule", // 2, 3
+	"attributeTypes", "attributeType", // 4, 5
+	"matchingRuleUses", "matchingRuleUse", // 6, 7
+	"objectClasses", "objectClass", // 8, 9
+	"dITContentRules", "dITContentRule", // 10, 11
+	"nameForms", "nameForm", // 12, 13
+	"dITStructureRules", "dITStructureRule", // 14, 15
+}
