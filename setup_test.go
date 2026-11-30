@@ -11,14 +11,18 @@ import (
 var exampleSchema *SubschemaSubentry
 
 func TestMain(m *testing.M) {
+	//start := time.Now()
 	if err := setupExampleSchema(); err != nil {
 		panic(err)
 	}
 
-	//start := time.Now()
-	code := m.Run()
 	//dur := time.Since(start)
-	//fmt.Printf("Duration: %dms", dur.Milliseconds())
+	//fmt.Printf("Dir/File parse duration: %dms\n", dur.Milliseconds())
+
+	//start = time.Now()
+	code := m.Run()
+	//dur = time.Since(start)
+	//fmt.Printf("Runtime duration: %dms\n", dur.Milliseconds())
 	os.Exit(code)
 }
 
