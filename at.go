@@ -60,7 +60,10 @@ type AttributeTypeProperties struct {
 	IDX    map[uint]int                // type (k) is Nth in ORD collection
 	ORD    []uint                      // collection of ordered type indices, maps to IDX
 
-	schema *SubschemaSubentry
+	Total   *counter
+	Visible *counter
+	Hidden  *counter
+	schema  *SubschemaSubentry
 }
 
 func initAttributeTypeProperties(sch *SubschemaSubentry) (atp *AttributeTypeProperties) {
@@ -472,7 +475,13 @@ func (r *AttributeTypeProperties) commit(def attributeTypeDefinition, checkOnly 
 	r.ORD = append(r.ORD, def.n)
 
 	r.makeString(def.n)
+
 	emitT("%T.commit[id:%s]", *r, def.noid)
+	if r.Advertise(def.noid) {
+		r.Visible.Increment()
+	} else {
+		r.Hidden.Increment()
+	}
 
 	r.schema.mu.commit(def.deferEffective(r))
 
@@ -608,6 +617,11 @@ func (r *AttributeTypeProperties) unregister(id []byte) (err error) {
 		r.IDX[r.ORD[i]] = i
 	}
 	emitT("%T.unregister[id:%s]", r, noid)
+	if r.Advertise(noid) {
+		r.Visible.Decrement()
+	} else {
+		r.Hidden.Decrement()
+	}
 
 	return
 }

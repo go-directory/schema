@@ -31,7 +31,10 @@ type ObjectClassProperties struct {
 	IDX     map[uint]int                // class (k) to integer index (v)
 	ORD     []uint                      // ordered collection of all classes
 
-	schema *SubschemaSubentry // internal reference
+	Total   *counter
+	Visible *counter
+	Hidden  *counter
+	schema  *SubschemaSubentry // internal reference
 }
 
 func initObjectClassProperties(sch *SubschemaSubentry) (ocp *ObjectClassProperties) {
@@ -164,16 +167,21 @@ func (r *ObjectClassProperties) marshal(in []byte, checkOnly bool) (err error) {
 		}
 	}
 
+	emitErr(err)
+	emitT("%T.marshal[id:%s] ok:%t", r, noid, err == nil)
+
 	return
 }
 
 func (r ObjectClassProperties) buildChains(id uint) [][]uint {
 	if _, found := r.ID[id]; !found {
+		emitT("%T.buildChains[id:%d] unknown", r, id)
 		return nil
 	}
 
 	parents := r.SUPCORD[id]
 	if len(parents) == 0 {
+		emitT("%T.buildChains[id:%d] end", r, id)
 		return [][]uint{{id}}
 	}
 
@@ -182,6 +190,7 @@ func (r ObjectClassProperties) buildChains(id uint) [][]uint {
 	for _, p := range parents {
 		sub := r.buildChains(p)
 		for _, path := range sub {
+			emitT("%T.buildChains[id:%d] + sup:%d", r, id, path)
 			cp := make([]uint, 0, len(path)+1)
 			cp = append(cp, id)
 			cp = append(cp, path...)
@@ -382,6 +391,9 @@ func (r *ObjectClassProperties) check(def *objectClassDefinition) (err error) {
 		}
 	}
 
+	emitErr(err)
+	emitT("%T.check[id:%s] ok:%t", *r, def.noid, err == nil)
+
 	return
 }
 
@@ -474,6 +486,13 @@ func (r *ObjectClassProperties) unregister(id []byte) (err error) {
 		r.IDX[r.ORD[i]] = i
 	}
 
+	emitT("%T.unregister[id:%s]", *r, noid)
+	if r.Advertise(noid) {
+		r.Visible.Decrement()
+	} else {
+		r.Hidden.Decrement()
+	}
+
 	return
 }
 
@@ -514,6 +533,13 @@ func (r *ObjectClassProperties) commit(def objectClassDefinition, checkOnly bool
 
 	r.ALLMUST[def.n] = r.buildAllMust(def.n)
 	r.ALLMAY[def.n] = r.buildAllMay(def.n)
+
+	emitT("%T.commit[id:%s]", *r, def.noid)
+	if r.Advertise(def.noid) {
+		r.Visible.Increment()
+	} else {
+		r.Hidden.Increment()
+	}
 
 	return
 }

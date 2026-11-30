@@ -28,7 +28,10 @@ type NameFormProperties struct {
 	IDX     map[uint]int                // form (k) resides at ORD slice N
 	ORD     []uint                      // ordered collection of form numeric OIDs
 
-	schema *SubschemaSubentry
+	Total   *counter
+	Visible *counter
+	Hidden  *counter
+	schema  *SubschemaSubentry
 }
 
 func initNameFormProperties(sch *SubschemaSubentry) (nfp *NameFormProperties) {
@@ -354,6 +357,13 @@ func (r *NameFormProperties) commit(def nameFormDefinition, checkOnly bool) (err
 
 	r.makeString(def.n)
 
+	emitT("%T.commit[id:%s]", *r, def.noid)
+	if r.Advertise(def.noid) {
+		r.Visible.Increment()
+	} else {
+		r.Hidden.Increment()
+	}
+
 	return
 }
 
@@ -463,6 +473,13 @@ func (r *NameFormProperties) unregister(id []byte) (err error) {
 	r.IDX = make(map[uint]int)
 	for i := 0; i < len(r.ORD); i++ {
 		r.IDX[r.ORD[i]] = i
+	}
+
+	emitT("%T.unregister[id:%s]", *r, noid)
+	if r.Advertise(noid) {
+		r.Visible.Decrement()
+	} else {
+		r.Hidden.Decrement()
 	}
 
 	return

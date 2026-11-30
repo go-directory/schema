@@ -25,7 +25,11 @@ type DITStructureRuleProperties struct {
 	OBS     map[uint]struct{}           // rule integer identifier (k) is obsolete
 	IDX     map[uint]int                // rule integer identifier (k) is Nth in ORD collection (v)
 	ORD     []uint                      // ordered collection of structure rules
-	schema  *SubschemaSubentry          // internal reference
+
+	Total   *counter
+	Visible *counter
+	Hidden  *counter
+	schema  *SubschemaSubentry // internal reference
 }
 
 func initDITStructureRuleProperties(sch *SubschemaSubentry) (dsp *DITStructureRuleProperties) {
@@ -295,6 +299,13 @@ func (r *DITStructureRuleProperties) unregister(id []byte) (err error) {
 		r.IDX[r.ORD[i]] = i
 	}
 
+	emitT("%T.unregister[id:%s]", *r, ii)
+	if r.Advertise(ii) {
+		r.Visible.Decrement()
+	} else {
+		r.Hidden.Decrement()
+	}
+
 	return
 }
 
@@ -356,6 +367,13 @@ func (r *DITStructureRuleProperties) commit(def dITStructureRuleDefinition) (err
 	}
 
 	r.makeString(def.n)
+
+	emitT("%T.commit[id:%s]", *r, def.id)
+	if r.Advertise(def.id) {
+		r.Visible.Increment()
+	} else {
+		r.Hidden.Increment()
+	}
 
 	return
 }

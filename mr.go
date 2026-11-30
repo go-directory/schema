@@ -40,22 +40,25 @@ MatchingRuleProperties implements a fast lookup matrix of properties related
 to matching rules and matching rule relationships.
 */
 type MatchingRuleProperties struct {
-	MAP    map[string]uint                             // rule (k) nrml. name(s) and OID map to index (v)
-	ID     map[uint][]byte                             // rule (k) bears numeric OID (v)
-	TEXT   map[uint][]byte                             // rule (k) bears descriptive text (v)
-	PRINC  map[uint][]byte                             // rule (k) to principal descriptor (v)
-	DESCR  map[uint][][]byte                           // rule (k) bears descriptor(s) (v)
-	SYNTAX map[uint]uint                               // rule (k) implements syntax (v)
-	KIND   map[uint]uint8                              // rule (k) is what kind (v) [EQ:1|SS:2|OR:3]
-	OBS    map[uint]struct{}                           // rule (k) is obsolete
-	IDX    map[uint]int                                // rule (k) is Nth in ORD collection
-	EXT    map[uint]map[uint]Extension                 // rule (k1) bears numbered (k2) extensions (v)
-	STRING map[uint]string                             // rule (k) in string representation (v)
-	EQFUNC map[uint]func(any, any) (bool, error)       // rule (k) extends EQUALITY func (v)
-	SSFUNC map[uint]func(any, any) (bool, error)       // rule (k) extends SUBSTR func (v)
-	ORFUNC map[uint]func(any, byte, any) (bool, error) // rule(k) extends ORDERING func (v)
-	ORD    []uint                                      // collection of ordered rule OIDs, maps to IDX
-	schema *SubschemaSubentry                          // internal reference
+	MAP     map[string]uint                             // rule (k) nrml. name(s) and OID map to index (v)
+	ID      map[uint][]byte                             // rule (k) bears numeric OID (v)
+	TEXT    map[uint][]byte                             // rule (k) bears descriptive text (v)
+	PRINC   map[uint][]byte                             // rule (k) to principal descriptor (v)
+	DESCR   map[uint][][]byte                           // rule (k) bears descriptor(s) (v)
+	SYNTAX  map[uint]uint                               // rule (k) implements syntax (v)
+	KIND    map[uint]uint8                              // rule (k) is what kind (v) [EQ:1|SS:2|OR:3]
+	OBS     map[uint]struct{}                           // rule (k) is obsolete
+	IDX     map[uint]int                                // rule (k) is Nth in ORD collection
+	EXT     map[uint]map[uint]Extension                 // rule (k1) bears numbered (k2) extensions (v)
+	STRING  map[uint]string                             // rule (k) in string representation (v)
+	EQFUNC  map[uint]func(any, any) (bool, error)       // rule (k) extends EQUALITY func (v)
+	SSFUNC  map[uint]func(any, any) (bool, error)       // rule (k) extends SUBSTR func (v)
+	ORFUNC  map[uint]func(any, byte, any) (bool, error) // rule(k) extends ORDERING func (v)
+	ORD     []uint                                      // collection of ordered rule OIDs, maps to IDX
+	Total   *counter
+	Visible *counter
+	Hidden  *counter
+	schema  *SubschemaSubentry // internal reference
 }
 
 /*
@@ -262,6 +265,13 @@ func (r *MatchingRuleProperties) commit(def matchingRuleDefinition) error {
 
 	r.makeString(def.n)
 
+	emitT("%T.commit[id:%s]", *r, def.noid)
+	if r.Advertise(def.noid) {
+		r.Visible.Increment()
+	} else {
+		r.Hidden.Increment()
+	}
+
 	return nil
 }
 
@@ -338,6 +348,13 @@ func (r *MatchingRuleProperties) unregister(x []byte) (err error) {
 	// delete counterpart mru
 	delete(r.schema.mu.APPLIES, n)
 	delete(r.schema.mu.APPORD, n)
+
+	emitT("%T.unregister[id:%s]", *r, noid)
+	if r.Advertise(noid) {
+		r.Visible.Decrement()
+	} else {
+		r.Hidden.Decrement()
+	}
 
 	return
 }

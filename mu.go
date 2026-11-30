@@ -1,19 +1,60 @@
 package schema
 
-import (
-	"strings"
-)
-
 type MatchingRuleUseProperties struct {
 	APPLIES map[uint]map[uint]struct{}
 	APPORD  map[uint][]uint
 	STRING  map[uint]string
 
-	schema *SubschemaSubentry
+	Total   *counter
+	Visible *counter
+	Hidden  *counter
+	schema  *SubschemaSubentry
+}
+
+func (r MatchingRuleUseProperties) Resolve(term []byte) (
+	noid, princ []byte,
+	descrs [][]byte,
+	n uint,
+) {
+	coid, cprinc, cdescrs, c := r.schema.mr.Resolve(term)
+	if coid != nil {
+		if _, found := r.APPORD[c]; found {
+			noid = coid
+			princ = cprinc
+			descrs = cdescrs
+			n = c
+		}
+	}
+
+	return
+}
+
+func (r MatchingRuleUseProperties) Advertise(id []byte) bool {
+	var v bool
+
+	coid, _, _, c := r.schema.mr.Resolve(id)
+	if coid != nil {
+		if _, found := r.APPORD[c]; found {
+			v = r.schema.mr.Advertise(coid)
+		}
+	}
+
+	return v
+}
+
+func (r MatchingRuleUseProperties) Get(id []byte) string {
+	var s string
+	if noid, _, _, n := r.schema.mr.Resolve(id); noid != nil {
+		if _, found := r.STRING[n]; found {
+			s = r.STRING[n]
+		}
+	}
+
+	return s
 }
 
 func (r MatchingRuleUseProperties) String() string {
-	bld := strings.Builder{}
+	bld := strBuilder{}
 	for i := 0; i < len(r.schema.mr.ORD); i++ {
 		x := r.schema.mr.ORD[i]
 		_, present := r.STRING[x]
@@ -53,6 +94,13 @@ func (r *MatchingRuleUseProperties) commit(def attributeTypeDefinition) {
 				r.APPLIES[n][def.n] = struct{}{}
 				r.APPORD[n] = append(r.APPORD[n], def.n)
 				r.makeString(n)
+
+				emitT("%T.commit[id:%s]", *r, moid)
+				if r.Advertise(moid) {
+					r.Visible.Increment()
+				} else {
+					r.Hidden.Increment()
+				}
 			}
 		}
 	}
@@ -76,7 +124,7 @@ func (r *MatchingRuleUseProperties) makeString(id uint) (err error) {
 	noid := r.schema.mr.ID[id]
 	descrs := r.schema.mr.DESCR[id]
 
-	bld := &strings.Builder{}
+	bld := &strBuilder{}
 	bld.WriteRune('(')
 	bld.WriteRune(' ')
 	bld.Write(noid)

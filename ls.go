@@ -46,7 +46,11 @@ type LDAPSyntaxProperties struct {
 	IDX    map[uint]int                     // # is Nth in ORD collection
 	ORD    []uint                           // ordered collection of definition #s
 	FUNC   map[uint]func(any) (bool, error) // # to syntax verification func
-	schema *SubschemaSubentry               // internal reference
+
+	Total   *counter
+	Visible *counter
+	Hidden  *counter
+	schema  *SubschemaSubentry // internal reference
 }
 
 /*
@@ -183,7 +187,7 @@ false is returned if the definition is not found.
 func (r LDAPSyntaxProperties) HR(id []byte) bool {
 	var b bool
 	if noid, _, _, n := r.Resolve(id); noid != nil {
-		b = true // assume true for the moment.
+		b = true // assume true for the moment*.
 		if _, nhr := r.NHR[n]; nhr {
 			// if found, syntax is NOT human readable.
 			b = false
@@ -283,6 +287,9 @@ func (r *LDAPSyntaxProperties) marshal(in []byte, checkOnly bool) (err error) {
 		}
 	}
 
+	emitErr(err)
+	emitT("%T.marshal[id:%s] ok:%t", *r, noid, err == nil)
+
 	return
 }
 
@@ -340,6 +347,13 @@ func (r *LDAPSyntaxProperties) commit(def ldapSyntaxDefinition) error {
 		// definition bears an X-PATTERN signature,
 		// use that instead.
 		r.FUNC[def.n] = r.syntaxHandler(def.n, def.noid, def.text)
+	}
+
+	emitT("%T.commit[id:%s]", *r, def.noid)
+	if r.Advertise(def.noid) {
+		r.Visible.Increment()
+	} else {
+		r.Hidden.Increment()
 	}
 
 	return nil
@@ -431,6 +445,13 @@ func (r *LDAPSyntaxProperties) unregister(x []byte) (err error) {
 	r.IDX = make(map[uint]int)
 	for i := 0; i < len(r.ORD); i++ {
 		r.IDX[r.ORD[i]] = i
+	}
+
+	emitT("%T.unregister[id:%s]", *r, id)
+	if r.Advertise(id) {
+		r.Visible.Decrement()
+	} else {
+		r.Hidden.Decrement()
 	}
 
 	return

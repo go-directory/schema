@@ -29,7 +29,10 @@ type DITContentRuleProperties struct {
 	EXT     map[uint]map[uint]Extension // rule (k) bears numbered extension(s) (k2, v)
 	ORD     []uint                      // ordered collection of content rules
 
-	schema *SubschemaSubentry
+	Total   *counter
+	Visible *counter
+	Hidden  *counter
+	schema  *SubschemaSubentry
 }
 
 func initDITContentRuleProperties(sch *SubschemaSubentry) (dcp *DITContentRuleProperties) {
@@ -458,6 +461,13 @@ func (r *DITContentRuleProperties) commit(def dITContentRuleDefinition, checkOnl
 
 	r.makeString(def.n)
 
+	emitT("%T.commit[id:%s]", *r, def.noid)
+	if r.Advertise(def.noid) {
+		r.Visible.Increment()
+	} else {
+		r.Hidden.Increment()
+	}
+
 	return
 }
 
@@ -592,6 +602,13 @@ func (r *DITContentRuleProperties) unregister(id []byte) (err error) {
 	// be accurate following this unregistration.
 	for i := 0; i < len(r.ORD); i++ {
 		r.IDX[r.ORD[i]] = i
+	}
+
+	emitT("%T.unregister[id:%s]", *r, noid)
+	if r.Advertise(noid) {
+		r.Visible.Decrement()
+	} else {
+		r.Hidden.Decrement()
 	}
 
 	return
