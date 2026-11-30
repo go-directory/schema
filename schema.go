@@ -91,8 +91,15 @@ to register those selected definitions MANUALLY.
 */
 func New(prime ...bool) (sch *SubschemaSubentry, err error) {
 	sch = &SubschemaSubentry{
-		lock: &sync.Mutex{},
+		lock:    &sync.Mutex{},
+		Total:   &counter{},
+		Visible: &counter{},
+		Hidden:  &counter{},
 	}
+
+	sch.Total.SetName([]byte("schema.total"))
+	sch.Visible.SetName([]byte("schema.visible"))
+	sch.Hidden.SetName([]byte("schema.hidden"))
 
 	sch.ls = initLDAPSyntaxProperties(sch)
 	sch.mr = initMatchingRuleProperties(sch)
@@ -102,6 +109,56 @@ func New(prime ...bool) (sch *SubschemaSubentry, err error) {
 	sch.dc = initDITContentRuleProperties(sch)
 	sch.nf = initNameFormProperties(sch)
 	sch.ds = initDITStructureRuleProperties(sch)
+
+	catLabel := func(cat string, typ int) []byte {
+		cat = sLC(cat)
+		var label string
+		switch typ {
+		case 0:
+			label = cat + ".total"
+		case 1:
+			label = cat + ".visible"
+		case 2:
+			label = cat + ".hidden"
+		}
+		return []byte(label)
+	}
+
+	// create 8 subordinate category-specific counters
+	// from the master counter. Then, make a subordinate
+	// counter from each of those 8 to track *visible*
+	// definitions.
+	sch.ls.Total = sch.Total.Subordinate(catLabel(headerTokens[0], 0))
+	sch.ls.Visible = sch.ls.Total.Subordinate(catLabel(headerTokens[0], 1))
+	sch.ls.Hidden = sch.ls.Total.Subordinate(catLabel(headerTokens[0], 2))
+
+	sch.mr.Total = sch.Total.Subordinate(catLabel(headerTokens[2], 0))
+	sch.mr.Visible = sch.mr.Total.Subordinate(catLabel(headerTokens[2], 1))
+	sch.mr.Hidden = sch.mr.Total.Subordinate(catLabel(headerTokens[2], 2))
+
+	sch.at.Total = sch.Total.Subordinate(catLabel(headerTokens[4], 0))
+	sch.at.Visible = sch.at.Total.Subordinate(catLabel(headerTokens[4], 1))
+	sch.at.Hidden = sch.at.Total.Subordinate(catLabel(headerTokens[4], 2))
+
+	sch.mu.Total = sch.Total.Subordinate(catLabel(headerTokens[6], 0))
+	sch.mu.Visible = sch.mu.Total.Subordinate(catLabel(headerTokens[6], 1))
+	sch.mu.Hidden = sch.mu.Total.Subordinate(catLabel(headerTokens[6], 2))
+
+	sch.oc.Total = sch.Total.Subordinate(catLabel(headerTokens[8], 0))
+	sch.oc.Visible = sch.oc.Total.Subordinate(catLabel(headerTokens[8], 1))
+	sch.oc.Hidden = sch.oc.Total.Subordinate(catLabel(headerTokens[8], 2))
+
+	sch.dc.Total = sch.Total.Subordinate(catLabel(headerTokens[10], 0))
+	sch.dc.Visible = sch.dc.Total.Subordinate(catLabel(headerTokens[10], 1))
+	sch.dc.Hidden = sch.dc.Total.Subordinate(catLabel(headerTokens[10], 2))
+
+	sch.nf.Total = sch.Total.Subordinate(catLabel(headerTokens[12], 0))
+	sch.nf.Visible = sch.nf.Total.Subordinate(catLabel(headerTokens[12], 1))
+	sch.nf.Hidden = sch.nf.Total.Subordinate(catLabel(headerTokens[12], 2))
+
+	sch.ds.Total = sch.Total.Subordinate(catLabel(headerTokens[14], 0))
+	sch.ds.Visible = sch.ds.Total.Subordinate(catLabel(headerTokens[14], 1))
+	sch.ds.Hidden = sch.ds.Total.Subordinate(catLabel(headerTokens[14], 2))
 
 	if len(prime) > 0 && prime[0] {
 		err = sch.primeBuiltIns()
@@ -116,72 +173,56 @@ LS returns the underlying instance of [LDAPSyntaxProperties].
 The return value is pointer-dereferenced and should not be
 modified in any way.
 */
-func (r SubschemaSubentry) LS() LDAPSyntaxProperties {
-	return (*r.ls)
-}
+func (r SubschemaSubentry) LS() LDAPSyntaxProperties { return (*r.ls) }
 
 /*
 MR returns the underlying instance of [MatchingRuleProperties].
 The return value is pointer-dereferenced and should not be
 modified in any way.
 */
-func (r SubschemaSubentry) MR() MatchingRuleProperties {
-	return (*r.mr)
-}
+func (r SubschemaSubentry) MR() MatchingRuleProperties { return (*r.mr) }
 
 /*
 AT returns the underlying instance of [AttributeTypeProperties].
 The return value is pointer-dereferenced and should not be
 modified in any way.
 */
-func (r SubschemaSubentry) AT() AttributeTypeProperties {
-	return (*r.at)
-}
+func (r SubschemaSubentry) AT() AttributeTypeProperties { return (*r.at) }
 
 /*
 MU returns the underlying instance of [MatchingRuleUseProperties].
 The return value is pointer-dereferenced and should not be
 modified in any way.
 */
-func (r SubschemaSubentry) MU() MatchingRuleUseProperties {
-	return (*r.mu)
-}
+func (r SubschemaSubentry) MU() MatchingRuleUseProperties { return (*r.mu) }
 
 /*
 OC returns the underlying instance of [ObjectClassProperties].
 The return value is pointer-dereferenced and should not be
 modified in any way.
 */
-func (r SubschemaSubentry) OC() ObjectClassProperties {
-	return (*r.oc)
-}
+func (r SubschemaSubentry) OC() ObjectClassProperties { return (*r.oc) }
 
 /*
 DC returns the underlying instance of [DITContentRuleProperties].
 The return value is pointer-dereferenced and should not be
 modified in any way.
 */
-func (r SubschemaSubentry) DC() DITContentRuleProperties {
-	return (*r.dc)
-}
+func (r SubschemaSubentry) DC() DITContentRuleProperties { return (*r.dc) }
 
 /*
 NF returns the underlying instance of [NameFormProperties].
 The return value is pointer-dereferenced and should not be
 modified in any way.
 */
-func (r SubschemaSubentry) NF() NameFormProperties {
-	return (*r.nf)
-}
+func (r SubschemaSubentry) NF() NameFormProperties { return (*r.nf) }
 
 /*
 DS returns the underlying instance of [DITStructureRuleProperties].
 The return value is pointer-dereferenced and should not be
 modified in any way.
 */
-func (r SubschemaSubentry) DS() DITStructureRuleProperties {
-	return (*r.ds)
-}
+func (r SubschemaSubentry) DS() DITStructureRuleProperties { return (*r.ds) }
 
 /*
 Counters implements a read-only tally of all registered definitions,
@@ -897,6 +938,9 @@ type SubschemaSubentry struct {
 	Unadvertised  bool      // indicates schema is not to be published indiscriminately
 	Timestamp     time.Time // schemaTimestamp
 	lock          *sync.Mutex
+	Total         *counter
+	Visible       *counter
+	Hidden        *counter
 
 	ls *LDAPSyntaxProperties
 	mr *MatchingRuleProperties
@@ -990,16 +1034,13 @@ OID returns the numeric OID literal "2.5.18.10" per [§ 4.2 of RFC 4512].
 */
 func (r SubschemaSubentry) OID() string { return `2.5.18.10` }
 
-// Keep plurals before singulars for optimal matching. Note that
-// the respective indices correlate to the return values of the
-// Type method held by collection and definition description types.
-var headerTokens []string = []string{
-	"ldapSyntaxes", "ldapSyntax", // 0, 1
-	"matchingRules", "matchingRule", // 2, 3
-	"attributeTypes", "attributeType", // 4, 5
-	"matchingRuleUses", "matchingRuleUse", // 6, 7
-	"objectClasses", "objectClass", // 8, 9
-	"dITContentRules", "dITContentRule", // 10, 11
-	"nameForms", "nameForm", // 12, 13
-	"dITStructureRules", "dITStructureRule", // 14, 15
+/*
+Properties encompasses all category-specific registry types. This interface type
+exists merely to simplify certain schema-wide iterative procedures.
+*/
+type Properties interface {
+	Resolve([]byte) ([]byte, []byte, [][]byte, uint)
+	Advertise([]byte) bool
+	Get([]byte) string
+	String() string
 }
