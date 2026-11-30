@@ -351,8 +351,10 @@ func (r *LDAPSyntaxProperties) commit(def ldapSyntaxDefinition) error {
 
 	emitT("%T.commit[id:%s]", *r, def.noid)
 	if r.Advertise(def.noid) {
+		r.schema.Visible.Increment()
 		r.Visible.Increment()
 	} else {
+		r.schema.Hidden.Increment()
 		r.Hidden.Increment()
 	}
 
@@ -449,8 +451,10 @@ func (r *LDAPSyntaxProperties) unregister(x []byte) (err error) {
 
 	emitT("%T.unregister[id:%s]", *r, id)
 	if r.Advertise(id) {
+		r.schema.Visible.Decrement()
 		r.Visible.Decrement()
 	} else {
+		r.schema.Hidden.Decrement()
 		r.Hidden.Decrement()
 	}
 

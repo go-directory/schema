@@ -19,6 +19,8 @@ func (r MatchingRuleUseProperties) Resolve(term []byte) (
 	coid, cprinc, cdescrs, c := r.schema.mr.Resolve(term)
 	if coid != nil {
 		if _, found := r.APPORD[c]; found {
+			emitT("%T.Resolve: id=%q princ=%q id=%d",
+				r, coid, cprinc, c)
 			noid = coid
 			princ = cprinc
 			descrs = cdescrs
@@ -30,16 +32,11 @@ func (r MatchingRuleUseProperties) Resolve(term []byte) (
 }
 
 func (r MatchingRuleUseProperties) Advertise(id []byte) bool {
-	var v bool
-
-	coid, _, _, c := r.schema.mr.Resolve(id)
-	if coid != nil {
-		if _, found := r.APPORD[c]; found {
-			v = r.schema.mr.Advertise(coid)
-		}
-	}
-
-	return v
+	coid, _, _, _ := r.Resolve(id)
+	adv := r.schema.mr.Advertise(coid)
+	emitT("%T.Advertise: id=%q (%s) advertised=%t",
+		r, coid, id, adv)
+	return adv
 }
 
 func (r MatchingRuleUseProperties) Get(id []byte) string {
@@ -92,18 +89,26 @@ func (r *MatchingRuleUseProperties) commit(def attributeTypeDefinition) {
 					r.APPLIES[n] = make(map[uint]struct{})
 				}
 				r.APPLIES[n][def.n] = struct{}{}
-				r.APPORD[n] = append(r.APPORD[n], def.n)
-				r.makeString(n)
 
-				emitT("%T.commit[id:%s]", *r, moid)
-				if r.Advertise(moid) {
-					r.Visible.Increment()
-				} else {
-					r.Hidden.Increment()
+				if _, found := r.APPORD[n]; !found {
+					r.APPORD[n] = make([]uint, 0)
+					if r.Advertise(moid) {
+						r.Visible.Increment()
+						r.schema.Visible.Increment()
+					} else {
+						r.Hidden.Increment()
+						r.schema.Hidden.Increment()
+					}
 				}
+				r.APPORD[n] = append(r.APPORD[n], def.n)
+
+				r.makeString(n)
+				emitT("%T.commit[id:%d] at=%q mr=%q",
+					*r, n, def.noid, moid)
 			}
 		}
 	}
+
 }
 
 /*

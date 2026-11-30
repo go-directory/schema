@@ -124,44 +124,36 @@ func New(prime ...bool) (sch *SubschemaSubentry, err error) {
 		return []byte(label)
 	}
 
-	// create 8 subordinate category-specific counters
-	// from the master counter. Then, make a subordinate
-	// counter from each of those 8 to track *visible*
-	// definitions.
 	sch.ls.Total = sch.Total.Subordinate(catLabel(headerTokens[0], 0))
-	sch.ls.Visible = sch.ls.Total.Subordinate(catLabel(headerTokens[0], 1))
-	sch.ls.Hidden = sch.ls.Total.Subordinate(catLabel(headerTokens[0], 2))
-
 	sch.mr.Total = sch.Total.Subordinate(catLabel(headerTokens[2], 0))
-	sch.mr.Visible = sch.mr.Total.Subordinate(catLabel(headerTokens[2], 1))
-	sch.mr.Hidden = sch.mr.Total.Subordinate(catLabel(headerTokens[2], 2))
-
 	sch.at.Total = sch.Total.Subordinate(catLabel(headerTokens[4], 0))
-	sch.at.Visible = sch.at.Total.Subordinate(catLabel(headerTokens[4], 1))
-	sch.at.Hidden = sch.at.Total.Subordinate(catLabel(headerTokens[4], 2))
-
 	sch.mu.Total = sch.Total.Subordinate(catLabel(headerTokens[6], 0))
-	sch.mu.Visible = sch.mu.Total.Subordinate(catLabel(headerTokens[6], 1))
-	sch.mu.Hidden = sch.mu.Total.Subordinate(catLabel(headerTokens[6], 2))
-
 	sch.oc.Total = sch.Total.Subordinate(catLabel(headerTokens[8], 0))
-	sch.oc.Visible = sch.oc.Total.Subordinate(catLabel(headerTokens[8], 1))
-	sch.oc.Hidden = sch.oc.Total.Subordinate(catLabel(headerTokens[8], 2))
-
 	sch.dc.Total = sch.Total.Subordinate(catLabel(headerTokens[10], 0))
-	sch.dc.Visible = sch.dc.Total.Subordinate(catLabel(headerTokens[10], 1))
-	sch.dc.Hidden = sch.dc.Total.Subordinate(catLabel(headerTokens[10], 2))
-
 	sch.nf.Total = sch.Total.Subordinate(catLabel(headerTokens[12], 0))
-	sch.nf.Visible = sch.nf.Total.Subordinate(catLabel(headerTokens[12], 1))
-	sch.nf.Hidden = sch.nf.Total.Subordinate(catLabel(headerTokens[12], 2))
-
 	sch.ds.Total = sch.Total.Subordinate(catLabel(headerTokens[14], 0))
+
+	sch.ls.Visible = sch.ls.Total.Subordinate(catLabel(headerTokens[0], 1))
+	sch.mr.Visible = sch.mr.Total.Subordinate(catLabel(headerTokens[2], 1))
+	sch.at.Visible = sch.at.Total.Subordinate(catLabel(headerTokens[4], 1))
+	sch.mu.Visible = sch.mu.Total.Subordinate(catLabel(headerTokens[6], 1))
+	sch.oc.Visible = sch.oc.Total.Subordinate(catLabel(headerTokens[8], 1))
+	sch.dc.Visible = sch.dc.Total.Subordinate(catLabel(headerTokens[10], 1))
+	sch.nf.Visible = sch.nf.Total.Subordinate(catLabel(headerTokens[12], 1))
 	sch.ds.Visible = sch.ds.Total.Subordinate(catLabel(headerTokens[14], 1))
+
+	sch.ls.Hidden = sch.ls.Total.Subordinate(catLabel(headerTokens[0], 2))
+	sch.mr.Hidden = sch.mr.Total.Subordinate(catLabel(headerTokens[2], 2))
+	sch.at.Hidden = sch.at.Total.Subordinate(catLabel(headerTokens[4], 2))
+	sch.mu.Hidden = sch.mu.Total.Subordinate(catLabel(headerTokens[6], 2))
+	sch.oc.Hidden = sch.oc.Total.Subordinate(catLabel(headerTokens[8], 2))
+	sch.dc.Hidden = sch.dc.Total.Subordinate(catLabel(headerTokens[10], 2))
+	sch.nf.Hidden = sch.nf.Total.Subordinate(catLabel(headerTokens[12], 2))
 	sch.ds.Hidden = sch.ds.Total.Subordinate(catLabel(headerTokens[14], 2))
 
 	if len(prime) > 0 && prime[0] {
 		err = sch.primeBuiltIns()
+		emitI("New: prime=true")
 		emitErr(err)
 	}
 
@@ -225,115 +217,6 @@ modified in any way.
 func (r SubschemaSubentry) DS() DITStructureRuleProperties { return (*r.ds) }
 
 /*
-Counters implements a read-only tally of all registered definitions,
-grouped by advertisement status.
-
-See the [Counters.Total] method for a means of obtaining the grand
-total number of definitions for a particular category, regardless of
-advertisement status.
-*/
-type Counters struct {
-	Hidden  map[int]int
-	Visible map[int]int
-}
-
-/*
-Total returns an instance of [Counters], which contains the grant
-total number of definitions for a particular schema category:
-
-  - ls(0)
-  - mr(1)
-  - at(2)
-  - mu(3)
-  - oc(4)
-  - dc(5)
-  - nf(6)
-  - ds(7)
-
-The return value is the summation of visible and hidden definitions
-present within the specified categorical store.
-
-If the input category is -1, a summation of ALL of the above is
-returned.
-*/
-func (r Counters) Total(cat int) int {
-	var total int
-	if 0 <= cat && cat <= 7 {
-		total = r.Hidden[cat] + r.Visible[cat]
-	} else if cat == -1 {
-		for i := 0; i < 8; i++ {
-			total += r.Hidden[i] + r.Visible[i]
-		}
-	}
-
-	return total
-}
-
-/*
-Counters returns an instance of [Counters] following a scan and tally
-of the total number of definitions present within the receiver instance.
-
-Note that instances of this type are not meant to be edited, and are
-intended solely for read-only operations such as monitoring.
-*/
-func (r SubschemaSubentry) Counters() Counters {
-	var c Counters
-
-	// tallies of hidden definitions
-	c.Hidden = map[int]int{ // categorical
-		0: 0, 1: 0, 2: 0, 3: 0,
-		4: 0, 5: 0, 6: 0, 7: 0,
-	}
-
-	// tallies of visible definitions
-	c.Visible = map[int]int{ // categorical
-		0: 0, 1: 0, 2: 0, 3: 0,
-		4: 0, 5: 0, 6: 0, 7: 0,
-	}
-
-	// advertisement checker
-	advert := [8]func([]byte) bool{
-		r.ls.Advertise, r.mr.Advertise,
-		r.at.Advertise, r.mr.Advertise,
-		r.oc.Advertise, r.dc.Advertise,
-		r.nf.Advertise, r.ds.Advertise,
-	}
-
-	// ID stores (index -> oid)
-	ids := [8]map[uint][]byte{
-		r.ls.ID, r.mr.ID, r.at.ID, r.mr.ID,
-		r.oc.ID, r.dc.ID, r.nf.ID, r.ds.ID,
-	}
-
-	for cat, manifest := range [][]uint{
-		r.ls.ORD, r.mr.ORD, r.at.ORD, r.mr.ORD, // mr controls mu, not a typo! :)
-		r.oc.ORD, r.dc.ORD, r.nf.ORD, r.ds.ORD,
-	} {
-		for _, def := range manifest {
-			if cat == 3 {
-				if _, pres := r.mu.APPORD[def]; !pres {
-					// avoid counting nonexistent
-					// matchingRuleUses.
-					continue
-				}
-			}
-
-			// resolve the OID and determine whether
-			// the definition is regarded as private,
-			// updating the appropriate counter.
-			id := ids[cat][def]
-			if advert[cat](id) {
-				c.Visible[cat]++
-			} else {
-				c.Hidden[cat]++
-			}
-		}
-	}
-
-	return c
-}
-
-/*
 ReadDirectory recurses all files and folders specified at 'dir',
 returning parsed schema bytes (content) alongside an error.
 
@@ -367,6 +250,29 @@ func (r *SubschemaSubentry) ReadDirectory(dir string) (err error) {
 	}
 
 	return
+}
+
+/*
+EmitStats writes schema metrics to the configured logger, if active.
+Use of LogLevel bit 16 is required to access these emissions.
+*/
+func (r SubschemaSubentry) EmitStats() {
+	emitM("schema=%q authoritative=%t", r.DN, r.Authoritative)
+
+	emitM(" - Total:   %d :: LS:%4d|MR:%4d|AT:%4d|MU:%4d|OC:%4d|DC:%4d|NF:%4d|DS:%4d)",
+		r.Total.Count(), r.ls.Total.Count(), r.mr.Total.Count(), r.at.Total.Count(),
+		r.mu.Total.Count(), r.oc.Total.Count(), r.dc.Total.Count(), r.nf.Total.Count(),
+		r.ds.Total.Count())
+
+	emitM(" - Visible: %d :: LS:%4d|MR:%4d|AT:%4d|MU:%4d|OC:%4d|DC:%4d|NF:%4d|DS:%4d)",
+		r.Visible.Count(), r.ls.Visible.Count(), r.mr.Visible.Count(), r.at.Visible.Count(),
+		r.mu.Visible.Count(), r.oc.Visible.Count(), r.dc.Visible.Count(), r.nf.Visible.Count(),
+		r.ds.Visible.Count())
+
+	emitM(" - Hidden:  %d :: LS:%4d|MR:%4d|AT:%4d|MU:%4d|OC:%4d|DC:%4d|NF:%4d|DS:%4d)",
+		r.Hidden.Count(), r.ls.Hidden.Count(), r.mr.Hidden.Count(), r.at.Hidden.Count(),
+		r.mu.Hidden.Count(), r.oc.Hidden.Count(), r.dc.Hidden.Count(), r.nf.Hidden.Count(),
+		r.ds.Hidden.Count())
 }
 
 /*
@@ -503,7 +409,7 @@ func (r *SubschemaSubentry) registerDefinitionByCase(defs [][]byte) (err error) 
 			break
 		}
 
-		emitT("register %s", def)
+		emitT("register [%d] %s", i, def)
 		r.Timestamp = now()
 	}
 
@@ -1025,6 +931,14 @@ func (r *SubschemaSubentry) SetOrderingFunc(id []byte, fn func(any, byte, any) (
 	if id, _, _, n := r.mr.Resolve(id); id != nil && fn != nil {
 		r.mr.ORFUNC[n] = fn
 	}
+}
+
+func (r *SubschemaSubentry) SetObjectClassMandatoryRelax(class, attr []byte, relax ...bool) {
+	r.oc.setMandatoryRelax(class, attr, relax...)
+}
+
+func (r SubschemaSubentry) IsObjectClassMandatoryRelaxed(class, attr []byte) bool {
+	return r.oc.isMandatoryRelaxed(class, attr)
 }
 
 /*

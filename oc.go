@@ -7,29 +7,30 @@ import (
 )
 
 type ObjectClassProperties struct {
-	MAP     map[string]uint             // numeric OID or nrml. descriptor (k) to # (v)
-	ID      map[uint][]byte             // class (k) to numeric OID (v)
-	DESCR   map[uint][][]byte           // class (k) to descriptor(s) (v)
-	SUPCORD map[uint][]uint             // ordered collection of super classes
-	MUSTORD map[uint][]uint             // ordered collection of mandatory types
-	MAYORD  map[uint][]uint             // ordered collection of optional types
-	CHAINS  map[uint][][]uint           // class (k) is the base member of each super class path
-	NF      map[uint]map[uint]struct{}  // class (k1) to dependent name forms (k2)
-	SUPC    map[uint]map[uint]struct{}  // class (k1) to super classes (k2)
-	SUBC    map[uint]map[uint]struct{}  // class (k1) to sub classes (k2)
-	MUST    map[uint]map[uint]struct{}  // class (k1) to mandatory local types (k2)
-	ALLMUST map[uint]map[uint]struct{}  // class (k1) to mandatory global types (k2)
-	MAY     map[uint]map[uint]struct{}  // class (k1) to optional local types (k2)
-	ALLMAY  map[uint]map[uint]struct{}  // class (k1) to optional global types (k2)
-	EXT     map[uint]map[uint]Extension // class (k1) bears numbered (k2) extensions (v)
-	OBS     map[uint]struct{}           // class (k) is obsolete
-	KIND    map[uint]uint8              // class (k) to kind (v) [0=STRC/1=AUX/2=ABS]
-	PRINC   map[uint][]byte             // class (k) to principal descriptor (v)
-	TEXT    map[uint][]byte             // class (k) bears descriptive text (v)
-	STRING  map[uint]string             // class (k) in string representation (v)
-	DC      map[uint]uint               // class (k) to dependent content rule (v)
-	IDX     map[uint]int                // class (k) to integer index (v)
-	ORD     []uint                      // ordered collection of all classes
+	MAP       map[string]uint             // numeric OID or nrml. descriptor (k) to # (v)
+	ID        map[uint][]byte             // class (k) to numeric OID (v)
+	DESCR     map[uint][][]byte           // class (k) to descriptor(s) (v)
+	SUPCORD   map[uint][]uint             // ordered collection of super classes
+	MUSTORD   map[uint][]uint             // ordered collection of mandatory types
+	MAYORD    map[uint][]uint             // ordered collection of optional types
+	CHAINS    map[uint][][]uint           // class (k) is the base member of each super class path
+	NF        map[uint]map[uint]struct{}  // class (k1) to dependent name forms (k2)
+	SUPC      map[uint]map[uint]struct{}  // class (k1) to super classes (k2)
+	SUBC      map[uint]map[uint]struct{}  // class (k1) to sub classes (k2)
+	MUST      map[uint]map[uint]struct{}  // class (k1) to mandatory local types (k2)
+	ALLMUST   map[uint]map[uint]struct{}  // class (k1) to mandatory global types (k2)
+	RELAXMUST map[uint]map[uint]struct{}  // class {k1} to relaxed mandatory type (k2)
+	MAY       map[uint]map[uint]struct{}  // class (k1) to optional local types (k2)
+	ALLMAY    map[uint]map[uint]struct{}  // class (k1) to optional global types (k2)
+	EXT       map[uint]map[uint]Extension // class (k1) bears numbered (k2) extensions (v)
+	OBS       map[uint]struct{}           // class (k) is obsolete
+	KIND      map[uint]uint8              // class (k) to kind (v) [0=STRC/1=AUX/2=ABS]
+	PRINC     map[uint][]byte             // class (k) to principal descriptor (v)
+	TEXT      map[uint][]byte             // class (k) bears descriptive text (v)
+	STRING    map[uint]string             // class (k) in string representation (v)
+	DC        map[uint]uint               // class (k) to dependent content rule (v)
+	IDX       map[uint]int                // class (k) to integer index (v)
+	ORD       []uint                      // ordered collection of all classes
 
 	Total   *counter
 	Visible *counter
@@ -39,30 +40,31 @@ type ObjectClassProperties struct {
 
 func initObjectClassProperties(sch *SubschemaSubentry) (ocp *ObjectClassProperties) {
 	ocp = &ObjectClassProperties{
-		MAP:     make(map[string]uint),
-		ID:      make(map[uint][]byte),
-		DESCR:   make(map[uint][][]byte),
-		DC:      make(map[uint]uint),
-		PRINC:   make(map[uint][]byte),
-		TEXT:    make(map[uint][]byte),
-		STRING:  make(map[uint]string),
-		MUSTORD: make(map[uint][]uint),
-		MAYORD:  make(map[uint][]uint),
-		SUPCORD: make(map[uint][]uint),
-		CHAINS:  make(map[uint][][]uint),
-		NF:      make(map[uint]map[uint]struct{}),
-		SUPC:    make(map[uint]map[uint]struct{}),
-		SUBC:    make(map[uint]map[uint]struct{}),
-		MUST:    make(map[uint]map[uint]struct{}),
-		MAY:     make(map[uint]map[uint]struct{}),
-		ALLMUST: make(map[uint]map[uint]struct{}),
-		ALLMAY:  make(map[uint]map[uint]struct{}),
-		EXT:     make(map[uint]map[uint]Extension),
-		OBS:     make(map[uint]struct{}),
-		KIND:    make(map[uint]uint8),
-		IDX:     make(map[uint]int),
-		ORD:     make([]uint, 0),
-		schema:  sch,
+		MAP:       make(map[string]uint),
+		ID:        make(map[uint][]byte),
+		DESCR:     make(map[uint][][]byte),
+		DC:        make(map[uint]uint),
+		PRINC:     make(map[uint][]byte),
+		TEXT:      make(map[uint][]byte),
+		STRING:    make(map[uint]string),
+		MUSTORD:   make(map[uint][]uint),
+		MAYORD:    make(map[uint][]uint),
+		SUPCORD:   make(map[uint][]uint),
+		CHAINS:    make(map[uint][][]uint),
+		NF:        make(map[uint]map[uint]struct{}),
+		RELAXMUST: make(map[uint]map[uint]struct{}),
+		SUPC:      make(map[uint]map[uint]struct{}),
+		SUBC:      make(map[uint]map[uint]struct{}),
+		MUST:      make(map[uint]map[uint]struct{}),
+		MAY:       make(map[uint]map[uint]struct{}),
+		ALLMUST:   make(map[uint]map[uint]struct{}),
+		ALLMAY:    make(map[uint]map[uint]struct{}),
+		EXT:       make(map[uint]map[uint]Extension),
+		OBS:       make(map[uint]struct{}),
+		KIND:      make(map[uint]uint8),
+		IDX:       make(map[uint]int),
+		ORD:       make([]uint, 0),
+		schema:    sch,
 	}
 
 	return
@@ -99,6 +101,46 @@ type objectClassDefinition struct {
 	may    [][]byte
 	obs    bool
 	ext    map[uint]Extension
+}
+
+func (r *ObjectClassProperties) setMandatoryRelax(class, attr []byte, relax ...bool) {
+	if oc, _, _, c := r.Resolve(class); oc != nil {
+		if at, _, _, a := r.schema.AT().Resolve(attr); at != nil {
+			var relaxed = true
+			if len(relax) > 0 {
+				relaxed = relax[0]
+			}
+
+			r.schema.lock.Lock()
+			defer r.schema.lock.Unlock()
+
+			_, found := r.RELAXMUST[c]
+			if !found {
+				r.RELAXMUST[c] = make(map[uint]struct{})
+			}
+			if relaxed {
+				r.RELAXMUST[c][a] = struct{}{}
+			} else if found {
+				delete(r.RELAXMUST[c], a)
+			}
+			emitT("%T.SetMandatoryRelax: class=%q type=%q relax=%t",
+				*r, oc, at, relaxed)
+		}
+	}
+}
+
+func (r ObjectClassProperties) isMandatoryRelaxed(class, attr []byte) bool {
+	var relaxed bool
+	if oc, _, _, c := r.Resolve(class); oc != nil {
+		if at, _, _, a := r.schema.AT().Resolve(attr); at != nil {
+			_, found := r.RELAXMUST[c]
+			if found {
+				_, relaxed = r.RELAXMUST[c][a]
+			}
+		}
+	}
+
+	return relaxed
 }
 
 func (r *ObjectClassProperties) marshal(in []byte, checkOnly bool) (err error) {
@@ -489,8 +531,10 @@ func (r *ObjectClassProperties) unregister(id []byte) (err error) {
 	emitT("%T.unregister[id:%s]", *r, noid)
 	if r.Advertise(noid) {
 		r.Visible.Decrement()
+		r.schema.Visible.Decrement()
 	} else {
 		r.Hidden.Decrement()
+		r.schema.Hidden.Decrement()
 	}
 
 	return
@@ -536,8 +580,10 @@ func (r *ObjectClassProperties) commit(def objectClassDefinition, checkOnly bool
 
 	emitT("%T.commit[id:%s]", *r, def.noid)
 	if r.Advertise(def.noid) {
+		r.schema.Visible.Increment()
 		r.Visible.Increment()
 	} else {
+		r.schema.Hidden.Increment()
 		r.Hidden.Increment()
 	}
 

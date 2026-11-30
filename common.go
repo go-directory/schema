@@ -5,3 +5,7 @@ import (
 )
 
 type counter = common.Counter
+
+func init() {
+	common.LogLevel = LogLevel
+}

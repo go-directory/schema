@@ -21,9 +21,26 @@ func TestMain(m *testing.M) {
 
 	//start = time.Now()
 	code := m.Run()
+	exampleSchema.EmitStats()
+
 	//dur = time.Since(start)
 	//fmt.Printf("Runtime duration: %dms\n", dur.Milliseconds())
 	os.Exit(code)
+}
+
+func ExampleSubschemaSubentry_relaxMandatoryClassType() {
+	groupOfNames, member := []byte(`groupOfNames`), []byte(`member`)
+	fmt.Printf("First check:  %s relaxed=%t\n", groupOfNames,
+		exampleSchema.IsObjectClassMandatoryRelaxed(groupOfNames, member))
+
+	exampleSchema.SetObjectClassMandatoryRelax(groupOfNames, member)
+
+	fmt.Printf("Second check: %s relaxed=%t\n", groupOfNames,
+		exampleSchema.IsObjectClassMandatoryRelaxed(groupOfNames, member))
+
+	// Output:
+	// First check:  groupOfNames relaxed=false
+	// Second check: groupOfNames relaxed=true
 }
 
 func ExampleSubschemaSubentries() {
@@ -135,7 +152,7 @@ func ExampleSubschemaSubentries() {
 	}
 
 	// Print some attribute types just for fun
-	fmt.Printf("total attribute types imported: %d\n", target.Counters().Total(2))
+	fmt.Printf("total attribute types imported: %d\n", target.AT().Total.Count())
 	fmt.Printf("attribute types imported into new schema %q:\n\n", target.DN)
 	fmt.Printf("%s\n", target.AT().String())
 

@@ -267,8 +267,10 @@ func (r *MatchingRuleProperties) commit(def matchingRuleDefinition) error {
 
 	emitT("%T.commit[id:%s]", *r, def.noid)
 	if r.Advertise(def.noid) {
+		r.schema.Visible.Increment()
 		r.Visible.Increment()
 	} else {
+		r.schema.Hidden.Increment()
 		r.Hidden.Increment()
 	}
 
@@ -351,8 +353,10 @@ func (r *MatchingRuleProperties) unregister(x []byte) (err error) {
 
 	emitT("%T.unregister[id:%s]", *r, noid)
 	if r.Advertise(noid) {
+		r.schema.Visible.Decrement()
 		r.Visible.Decrement()
 	} else {
+		r.schema.Hidden.Decrement()
 		r.Hidden.Decrement()
 	}
 

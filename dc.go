@@ -463,8 +463,10 @@ func (r *DITContentRuleProperties) commit(def dITContentRuleDefinition, checkOnl
 
 	emitT("%T.commit[id:%s]", *r, def.noid)
 	if r.Advertise(def.noid) {
+		r.schema.Visible.Increment()
 		r.Visible.Increment()
 	} else {
+		r.schema.Hidden.Increment()
 		r.Hidden.Increment()
 	}
 
@@ -607,8 +609,10 @@ func (r *DITContentRuleProperties) unregister(id []byte) (err error) {
 	emitT("%T.unregister[id:%s]", *r, noid)
 	if r.Advertise(noid) {
 		r.Visible.Decrement()
+		r.schema.Visible.Decrement()
 	} else {
 		r.Hidden.Decrement()
+		r.schema.Hidden.Decrement()
 	}
 
 	return

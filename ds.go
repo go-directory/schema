@@ -302,8 +302,10 @@ func (r *DITStructureRuleProperties) unregister(id []byte) (err error) {
 	emitT("%T.unregister[id:%s]", *r, ii)
 	if r.Advertise(ii) {
 		r.Visible.Decrement()
+		r.schema.Visible.Decrement()
 	} else {
 		r.Hidden.Decrement()
+		r.schema.Hidden.Decrement()
 	}
 
 	return
@@ -370,8 +372,10 @@ func (r *DITStructureRuleProperties) commit(def dITStructureRuleDefinition) (err
 
 	emitT("%T.commit[id:%s]", *r, def.id)
 	if r.Advertise(def.id) {
+		r.schema.Visible.Increment()
 		r.Visible.Increment()
 	} else {
+		r.schema.Hidden.Increment()
 		r.Hidden.Increment()
 	}
 
