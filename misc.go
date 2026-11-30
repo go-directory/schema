@@ -3,6 +3,7 @@ package schema
 import (
 	"bytes"
 	"strconv"
+	"strings"
 )
 
 var (
@@ -16,3 +17,9 @@ var (
 	bEQ  = bytes.Equal
 	bEQF = bytes.EqualFold
 )
+
+var (
+	sLC = strings.ToLower
+)
+
+type strBuilder = strings.Builder
