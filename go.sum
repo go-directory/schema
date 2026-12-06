@@ -18,3 +18,5 @@ github.com/go-directory/common v0.0.0-20261129041641-7825251c98bb h1:NtKNLfrEvNQ
 github.com/go-directory/common v0.0.0-20261129041641-7825251c98bb/go.mod h1:PFlbjODkcvDFXO8FZU+WFvq4ThT7cErjxdY6VrAol74=
 github.com/go-directory/common v0.0.0-20261130045729-5cb0457b6100 h1:UhqIIWn3eXY6Soy5zggDliBA+mCBj8wPu3L58Dmx8Os=
 github.com/go-directory/common v0.0.0-20261130045729-5cb0457b6100/go.mod h1:PFlbjODkcvDFXO8FZU+WFvq4ThT7cErjxdY6VrAol74=
+github.com/go-directory/common v0.0.0-20261206040315-45fb455a1ab1 h1:zzmSHbzv0wJ+x9eY1ABsJK8MNCRm9xQfc3eueOhOWN8=
+github.com/go-directory/common v0.0.0-20261206040315-45fb455a1ab1/go.mod h1:PFlbjODkcvDFXO8FZU+WFvq4ThT7cErjxdY6VrAol74=
