@@ -9,7 +9,7 @@ import (
 
 // list of known syntaxes which allow zero-length values.
 var zeroValSyntaxes = map[string]struct{}{
-	`1.3.6.1.4.1.1466.115.121.1.40`: struct{}{}, // OCTET STRING
+	`1.3.6.1.4.1.1466.115.121.1.40`: {}, // OCTET STRING
 }
 
 func initLDAPSyntaxProperties(sch *SubschemaSubentry) (lsp *LDAPSyntaxProperties) {
@@ -18,7 +18,7 @@ func initLDAPSyntaxProperties(sch *SubschemaSubentry) (lsp *LDAPSyntaxProperties
 		ID:     make(map[uint][]byte),                  // # to oid
 		TEXT:   make(map[uint][]byte),                  // # to oid
 		PRINC:  make(map[uint][]byte),                  // # to principal descr
-		ZOK:    make(map[uint]struct{}),		// # to zero-value-ok
+		ZOK:    make(map[uint]struct{}),                // # to zero-value-ok
 		NHR:    make(map[uint]struct{}),                // # to nhr
 		BTX:    make(map[uint]struct{}),                // # to btx
 		AT:     make(map[uint]map[uint]struct{}),       // # to at deps
@@ -90,15 +90,47 @@ func (r LDAPSyntaxProperties) Resolve(term []byte) (noid, description []byte, de
 /*
 ZeroOK returns a Boolean value indicative of syntax x allowing zero-length
 values.
+
+See also [LDAPSyntaxProperties.SetZeroOK].
 */
 func (r LDAPSyntaxProperties) ZeroOK(x []byte) bool {
-	noid, _, _, n := r.Resolve(x)
 	var zeroOK bool
-	if noid != nil {
+	if noid, _, _, n := r.Resolve(x); noid != nil {
 		_, zeroOK = r.ZOK[n]
 	}
 
 	return zeroOK
+}
+
+/*
+SetZeroOK manually sets a specific syntax as allowing or disallowing
+zero-length values.
+
+The variadic ok allows for specifying an explicit bool. If unspecified,
+the method assumes a value of true, in that zero length values for this
+syntax are to be considered valid.
+
+It is not necessary to use this method for standards-derived syntaxes,
+as this package maintains an internal registry of official cases such
+as OCTET STRING.
+
+It may, however, be necessary in the (rare) case of custom syntaxes.
+
+See also [LDAPSyntaxProperties.ZeroOK].
+*/
+func (r *LDAPSyntaxProperties) SetZeroOK(x []byte, ok ...bool) {
+	if noid, _, _, n := r.Resolve(x); noid != nil {
+		var isOK bool = true // assume true by default
+		if len(ok) > 0 {
+			isOK = ok[0]
+		}
+
+		if isOK {
+			r.ZOK[n] = struct{}{}
+		} else {
+			delete(r.ZOK, n)
+		}
+	}
 }
 
 func (r LDAPSyntaxProperties) String() string {
