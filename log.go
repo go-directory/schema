@@ -58,35 +58,34 @@ If the ENV var read, when non zero, does not convert to a uint16
 cleanly, this function will panic.
 */
 func processEnvVarLogLevel() {
-        panicOnErr := func(err error) {
-                if err != nil {
-                        panic(err.Error())
-                }
-        }
+	panicOnErr := func(err error) {
+		if err != nil {
+			panic(err.Error())
+		}
+	}
 
-        if LogLevel == 0 {
-                // if LogLevel is not set explicitly in the above var,
-                // see if there are ENV vars that may contain a loglevel.
-                // If found, the value must fit within uint16 else the
-                // lib will panic. Note that even when successfully set,
-                // the LogLevel global won't be evaluated unless the
-                // go build or go run command included the appropriate
-                // -tags '...' statement(s).
-                globalLL := getEnv("GODIR_LOGLEVEL")
-                localLL := getEnv("GODIR_SCHEMA_LOGLEVEL")
-                if localLL != "" {
-                        n, err := puint(localLL, 10, 16)
-                        panicOnErr(err)
-                        LogLevel = uint16(n)
-                } else if globalLL != "" {
-                        n, err := puint(globalLL, 10, 16)
-                        panicOnErr(err)
-                        LogLevel = uint16(n)
-                }
-        }
+	if LogLevel == 0 {
+		// if LogLevel is not set explicitly in the above var,
+		// see if there are ENV vars that may contain a loglevel.
+		// If found, the value must fit within uint16 else the
+		// lib will panic. Note that even when successfully set,
+		// the LogLevel global won't be evaluated unless the
+		// go build or go run command included the appropriate
+		// -tags '...' statement(s).
+		globalLL := getEnv("GODIR_LOGLEVEL")
+		localLL := getEnv("GODIR_SCHEMA_LOGLEVEL")
+		if localLL != "" {
+			n, err := puint(localLL, 10, 16)
+			panicOnErr(err)
+			LogLevel = uint16(n)
+		} else if globalLL != "" {
+			n, err := puint(globalLL, 10, 16)
+			panicOnErr(err)
+			LogLevel = uint16(n)
+		}
+	}
 }
 
 func init() {
-        processEnvVarLogLevel()
+	processEnvVarLogLevel()
 }
-

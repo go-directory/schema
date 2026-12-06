@@ -7,12 +7,18 @@ import (
 	"strings"
 )
 
+// list of known syntaxes which allow zero-length values.
+var zeroValSyntaxes = map[string]struct{}{
+	`1.3.6.1.4.1.1466.115.121.1.40`: struct{}{}, // OCTET STRING
+}
+
 func initLDAPSyntaxProperties(sch *SubschemaSubentry) (lsp *LDAPSyntaxProperties) {
 	lsp = &LDAPSyntaxProperties{
 		MAP:    make(map[string]uint),                  // string oid or nrml. text to #
 		ID:     make(map[uint][]byte),                  // # to oid
 		TEXT:   make(map[uint][]byte),                  // # to oid
 		PRINC:  make(map[uint][]byte),                  // # to principal descr
+		ZOK:    make(map[uint]struct{}),		// # to zero-value-ok
 		NHR:    make(map[uint]struct{}),                // # to nhr
 		BTX:    make(map[uint]struct{}),                // # to btx
 		AT:     make(map[uint]map[uint]struct{}),       // # to at deps
@@ -37,6 +43,7 @@ type LDAPSyntaxProperties struct {
 	TEXT   map[uint][]byte                  // # to text
 	ID     map[uint][]byte                  // # to oid
 	PRINC  map[uint][]byte                  // # to principal descr
+	ZOK    map[uint]struct{}                // # to zero-value-ok
 	NHR    map[uint]struct{}                // # to nhr
 	BTX    map[uint]struct{}                // # to btx
 	AT     map[uint]map[uint]struct{}       // # to at deps
@@ -78,6 +85,20 @@ func (r LDAPSyntaxProperties) Resolve(term []byte) (noid, description []byte, de
 	}
 
 	return
+}
+
+/*
+ZeroOK returns a Boolean value indicative of syntax x allowing zero-length
+values.
+*/
+func (r LDAPSyntaxProperties) ZeroOK(x []byte) bool {
+	noid, _, _, n := r.Resolve(x)
+	var zeroOK bool
+	if noid != nil {
+		_, zeroOK = r.ZOK[n]
+	}
+
+	return zeroOK
 }
 
 func (r LDAPSyntaxProperties) String() string {
@@ -260,6 +281,8 @@ func (r *LDAPSyntaxProperties) marshal(in []byte, checkOnly bool) (err error) {
 
 	seen := make(map[string]struct{})
 
+	_, def.zero = zeroValSyntaxes[string(noid)]
+
 	for tkz.next() && err == nil {
 		token := string(tkz.this())
 		if _, found := seen[token]; found {
@@ -297,6 +320,7 @@ type ldapSyntaxDefinition struct {
 	n    uint
 	noid []byte
 	text []byte
+	zero bool
 	ext  map[uint]Extension
 }
 
@@ -307,6 +331,10 @@ func (r *LDAPSyntaxProperties) commit(def ldapSyntaxDefinition) error {
 
 	if r.binTxReq(def.n) {
 		r.BTX[def.n] = struct{}{}
+	}
+
+	if def.zero {
+		r.ZOK[def.n] = struct{}{}
 	}
 
 	r.MAP[string(def.noid)] = def.n

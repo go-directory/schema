@@ -8,9 +8,9 @@ import (
 )
 
 var (
-	itoa = strconv.Itoa
-	atoi = strconv.Atoi
-	fint = strconv.FormatInt
+	itoa  = strconv.Itoa
+	atoi  = strconv.Atoi
+	fint  = strconv.FormatInt
 	puint = strconv.ParseUint
 )
 
