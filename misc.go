@@ -2,6 +2,7 @@ package schema
 
 import (
 	"bytes"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -10,6 +11,7 @@ var (
 	itoa = strconv.Itoa
 	atoi = strconv.Atoi
 	fint = strconv.FormatInt
+	puint = strconv.ParseUint
 )
 
 var (
@@ -20,6 +22,10 @@ var (
 
 var (
 	sLC = strings.ToLower
+)
+
+var (
+	getEnv = os.Getenv
 )
 
 type strBuilder = strings.Builder
